@@ -1,0 +1,16 @@
+# Local 3-node cluster (1 control plane + 2 workers) running inside Docker, using kind.
+ 
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: strategies
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30081, hostPort: 8081, protocol: TCP }  # 01-recreate
+      - { containerPort: 30082, hostPort: 8082, protocol: TCP }  # 02-rolling-update
+      - { containerPort: 30083, hostPort: 8083, protocol: TCP }  # 03-blue-green (live)
+      - { containerPort: 30086, hostPort: 8086, protocol: TCP }  # 03-blue-green (preview)
+      - { containerPort: 30084, hostPort: 8084, protocol: TCP }  # 04-canary
+      - { containerPort: 30085, hostPort: 8085, protocol: TCP }  # 05-progressive-delivery
+  - role: worker
+  - role: worker

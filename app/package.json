@@ -1,0 +1,13 @@
+{
+  "name": "k8s-strategies-demo",
+  "version": "1.0.0",
+  "description": "Tiny demo app for learning Kubernetes deployment strategies",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:v1": "APP_VERSION=v1 APP_COLOR=blue node server.js",
+    "start:v2": "APP_VERSION=v2 APP_COLOR=green node server.js"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

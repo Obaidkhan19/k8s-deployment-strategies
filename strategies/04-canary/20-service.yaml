@@ -1,0 +1,19 @@
+# One Service for BOTH tracks: it selects only `app: web`, so stable and canary pods are
+# all endpoints and kube-proxy spreads connections over them roughly evenly.
+# Limitation: the split is controlled by POD COUNT only. For exact weights (e.g. 5 %) or
+# header/cookie based routing you need an Ingress controller, Gateway API or a service mesh
+# (see README of this folder).
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: canary
+spec:
+  type: NodePort
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30084       # -> localhost:8084

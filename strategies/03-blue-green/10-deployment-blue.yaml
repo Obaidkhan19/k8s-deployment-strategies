@@ -1,0 +1,50 @@
+# BLUE environment: the version that currently serves live traffic (v1).
+# Blue and green are two complete, independent Deployments that exist side by side.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-blue
+  namespace: blue-green
+  annotations:
+    kubernetes.io/change-cause: "blue = v1"
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: web
+      slot: blue            # selectors of blue and green must NOT overlap, or the two
+                            # Deployments would fight over each other's pods
+  template:
+    metadata:
+      labels:
+        app: web
+        slot: blue          # the Service selects on this label to pick the live slot
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: web
+          image: k8s-strategies-demo:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]

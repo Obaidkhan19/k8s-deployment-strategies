@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: recreate
+  annotations:
+    # Shown in `kubectl rollout history`. Update it with `kubectl annotate` on every release.
+    kubernetes.io/change-cause: "initial release v1"
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: web            # must match template.metadata.labels below (immutable after creation)
+
+  # ---- THE STRATEGY -------------------------------------------------------------------
+  strategy:
+    type: Recreate        # scale old ReplicaSet to 0, WAIT until its pods are gone, then create new pods
+  # --------------------------------------------------------------------------------------
+
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      # Time Kubernetes waits after SIGTERM before SIGKILL. Our app exits within a second.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: web
+          image: k8s-strategies-demo:v1
+          imagePullPolicy: IfNotPresent   # image was loaded into kind, do not try a registry
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POD_NAME              # downward API: the app reports its own pod name
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # Uncomment to mimic a slow-starting app (never enabled by default):
+            # - name: STARTUP_DELAY_SECONDS
+            #   value: "10"
+
+          # Readiness: "may this pod receive traffic?" Failing = removed from Service endpoints.
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            failureThreshold: 2
+          # Liveness: "is the process stuck?" Failing = container restarted.
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }   # what the scheduler reserves
+            limits: { memory: 128Mi }              # hard memory cap (exceeding = OOMKilled)
+
+          # No preStop hook here on purpose: with Recreate ALL pods go away at once, so
+          # delaying their shutdown would only make the downtime longer.

@@ -1,0 +1,17 @@
+# The PREVIEW Service always points to the idle (new) slot. Use it to test green with real
+# requests before the switch, without any real user seeing it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-preview
+  namespace: blue-green
+spec:
+  type: NodePort
+  selector:
+    app: web
+    slot: green
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30086       # -> localhost:8086

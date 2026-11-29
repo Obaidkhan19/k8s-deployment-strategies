@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: rolling-update
+  annotations:
+    kubernetes.io/change-cause: "initial release v1"
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5       # old ReplicaSets kept for `kubectl rollout undo` (default 10)
+  progressDeadlineSeconds: 120  # rollout is marked "failed" if no progress for this long
+  minReadySeconds: 5            # a new pod must be Ready for 5 s before it counts as available
+  selector:
+    matchLabels:
+      app: web
+
+  # ---- THE STRATEGY -------------------------------------------------------------------
+  strategy:
+    type: RollingUpdate        
+    rollingUpdate:
+      maxSurge: 1               # up to 1 EXTRA pod above `replicas` during the update (max 5 pods)
+      maxUnavailable: 0         
+
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: web
+          image: k8s-strategies-demo:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          lifecycle:
+            preStop:
+              # Why sleep? When a pod is deleted, two things happen IN PARALLEL:
+              #   (a) the pod is removed from the Service endpoints (takes a moment to spread
+              #       to every node's kube-proxy)
+              #   (b) the container receives SIGTERM
+              # Without a short sleep the app can stop listening while some nodes still send it
+              # traffic -> connection errors. The sleep keeps the app serving until (a) has
+              # propagated. EXPERIMENT: remove this block and watch the monitor for errors.
+              exec:
+                command: ["sleep", "5"]

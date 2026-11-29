@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bean &amp; Brew - {{VERSION}}</title>
+  <style>
+    :root { --accent: #2563eb; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #eef4ff; color: #0f172a; }
+    header { background: var(--accent); color: #fff; padding: 1.2rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    .badge { background: #fff; color: var(--accent); font-weight: 800; padding: .3rem .8rem; border-radius: 999px; }
+    main { max-width: 720px; margin: 1.5rem auto; padding: 0 1rem; }
+    ul.menu { list-style: none; padding: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 4px #0002; }
+    ul.menu li { display: flex; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid #0001; }
+    ul.menu li:last-child { border: 0; }
+    .served { font-size: .9rem; opacity: .75; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bean &amp; Brew</h1>
+    <span class="badge">Version {{VERSION}}</span>
+  </header>
+  <main>
+    <h2>Our menu</h2>
+    <ul class="menu">
+      <li><span>Espresso</span><span>2.50 EUR</span></li>
+      <li><span>Cappuccino</span><span>3.20 EUR</span></li>
+      <li><span>Filter coffee</span><span>2.20 EUR</span></li>
+    </ul>
+    <p class="served">This page was served by pod <code>{{POD}}</code> (version {{VERSION}}, classic design).</p>
+    <div id="live"></div>
+  </main>
+  <script src="/live.js" defer></script>
+</body>
+</html>

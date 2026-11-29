@@ -1,0 +1,50 @@
+# CANARY track: the new version (v2) running as a handful of pods next to the stable ones.
+# Share of traffic ~= canary pods / (stable pods + canary pods).
+#   1 canary + 4 stable = 20 %,   2 + 3 = 40 %,   3 + 2 = 60 % ...
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-canary
+  namespace: canary
+  annotations:
+    kubernetes.io/change-cause: "canary = v2"
+spec:
+  replicas: 1               # 1 of 5 pods -> about 20 % of requests
+  selector:
+    matchLabels:
+      app: web
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: web
+        track: canary
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: web
+          image: k8s-strategies-demo:v2     # try v3 here to see what a bad canary looks like
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]

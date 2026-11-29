@@ -1,0 +1,75 @@
+# A Rollout is a drop-in replacement for a Deployment (same pod template) that adds
+# canary / blue-green steps, automated analysis and automatic rollback.
+# It needs the Argo Rollouts controller: scripts/install-argo-rollouts.sh
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: web
+  namespace: progressive
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: web
+
+  # ---- THE STRATEGY -------------------------------------------------------------------
+  strategy:
+    canary:
+      stableService: web-stable
+      canaryService: web-canary
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 20            # 1 of 5 pods runs the new version
+        - pause: { duration: 15s } # time for a human (or dashboard) to look
+        - analysis:                # automated gate: Job hits the canary pods, must see no errors
+            templates:
+              - templateName: canary-health
+            args:
+              - name: target-url
+                value: http://web-canary
+        - setWeight: 40
+        - pause: { duration: 15s }
+        - setWeight: 60
+        - pause: { duration: 15s }
+        - setWeight: 80
+        - pause: { duration: 15s }
+        # after the last step the rollout goes to 100 % automatically = promoted
+  # --------------------------------------------------------------------------------------
+  # Without a traffic router (Ingress / service mesh) the weight is approximated with the
+  # NUMBER OF PODS, like in 04-canary. With a router the weight is exact (see README).
+
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: web
+          image: k8s-strategies-demo:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]

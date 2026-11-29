@@ -1,0 +1,49 @@
+# GREEN environment: the NEW version (v2), deployed next to blue and tested BEFORE it gets
+# any live traffic. Apply this file only when you are ready to start the release.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-green
+  namespace: blue-green
+  annotations:
+    kubernetes.io/change-cause: "green = v2"
+spec:
+  replicas: 4               # full capacity: green must be able to take ALL traffic at once
+  selector:
+    matchLabels:
+      app: web
+      slot: green
+  template:
+    metadata:
+      labels:
+        app: web
+        slot: green
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: web
+          image: k8s-strategies-demo:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]

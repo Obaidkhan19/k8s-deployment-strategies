@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bean &amp; Brew - {{VERSION}}</title>
+  <style>
+    :root { --accent: #16a34a; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #ecfdf3; color: #0f172a; }
+    .promo { background: #052e16; color: #bbf7d0; text-align: center; padding: .5rem; font-size: .9rem; }
+    header { background: var(--accent); color: #fff; padding: 1.6rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.6rem; letter-spacing: .05em; }
+    .badge { background: #fff; color: var(--accent); font-weight: 800; padding: .3rem .8rem; border-radius: 999px; }
+    main { max-width: 820px; margin: 1.5rem auto; padding: 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+    .card { background: #fff; border-radius: 16px; padding: 1.2rem; box-shadow: 0 4px 12px #0002; text-align: center; }
+    .card .emoji { font-size: 2.4rem; }
+    .card .new { background: var(--accent); color: #fff; font-size: .7rem; padding: .1rem .5rem; border-radius: 999px; vertical-align: middle; }
+    button { margin-top: .6rem; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: .5rem 1rem; font-weight: 700; cursor: pointer; }
+    .served { font-size: .9rem; opacity: .75; }
+  </style>
+</head>
+<body>
+  <div class="promo">New in {{VERSION}}: online ordering and cold brew!</div>
+  <header>
+    <h1>BEAN &amp; BREW</h1>
+    <span class="badge">Version {{VERSION}}</span>
+  </header>
+  <main>
+    <h2>Order online</h2>
+    <div class="grid">
+      <div class="card"><div class="emoji">&#9749;</div><h3>Espresso</h3><p>2.50 EUR</p><button>Add</button></div>
+      <div class="card"><div class="emoji">&#129371;</div><h3>Cappuccino</h3><p>3.20 EUR</p><button>Add</button></div>
+      <div class="card"><div class="emoji">&#129482;</div><h3>Cold brew <span class="new">NEW</span></h3><p>3.80 EUR</p><button>Add</button></div>
+    </div>
+    <p class="served">This page was served by pod <code>{{POD}}</code> (version {{VERSION}}, new card design).</p>
+    <div id="live"></div>
+  </main>
+  <script src="/live.js" defer></script>
+</body>
+</html>
